@@ -1,0 +1,5 @@
+cd folder name
+cd bakcend 
+pip install -r requirements.txt
+cd .. (so tht it goes one step back frome backend folder)
+uvicorn main:app --reload

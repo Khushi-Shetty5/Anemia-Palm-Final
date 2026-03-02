@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0"
+    />
+    <title>Non-Invasive AI-Based Anemia Risk Detection System</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div class="app-container">
+      <header class="app-header card">
+        <div class="header-text">
+          <h1 id="app-title" data-i18n="title">
+            Non-Invasive AI-Based Anemia Risk Detection System
+          </h1>
+          <p id="app-subtitle" data-i18n="subtitle">
+            Upload palm and lip images to receive a non-invasive anemia risk
+            screening.
+          </p>
+        </div>
+        <div class="header-actions">
+          <button
+            id="languageToggle"
+            class="btn btn-secondary"
+            type="button"
+          >
+            EN / हिंदी
+          </button>
+          <button
+            id="voiceGuidanceBtn"
+            class="btn btn-ghost"
+            type="button"
+          >
+            <span class="icon">🔊</span>
+            <span data-i18n="voiceGuidance">Voice Guidance</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="app-main">
+        <section class="card instructions-card">
+          <h2 data-i18n="instructionsTitle">How to Capture Images</h2>
+          <div class="instruction-grid" aria-label="Image capture instructions">
+            <div class="instruction-item">
+              <div class="emoji-badge" aria-hidden="true">☀️</div>
+              <div class="instruction-text" data-i18n="instLight">
+                Bright light
+              </div>
+            </div>
+            <div class="instruction-item">
+              <div class="emoji-badge" aria-hidden="true">✋</div>
+              <div class="instruction-text" data-i18n="instPalm">
+                Palm open
+              </div>
+            </div>
+            <div class="instruction-item">
+              <div class="emoji-badge" aria-hidden="true">👄</div>
+              <div class="instruction-text" data-i18n="instLips">
+                Lips clear
+              </div>
+            </div>
+            <div class="instruction-item">
+              <div class="emoji-badge" aria-hidden="true">🚫✨</div>
+              <div class="instruction-text" data-i18n="instNoFilter">
+                No filters
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="upload-grid">
+          <div class="card upload-card">
+            <h2 data-i18n="palmTitle">Palm Image</h2>
+            <p class="hint" data-i18n="palmHint">
+              Upload a clear photo of your palm (JPG or PNG, max 5MB).
+            </p>
+            <label class="upload-box" for="palmInput">
+              <div class="upload-placeholder">
+                <div class="upload-visual" aria-hidden="true">
+                  <div class="upload-icon">✋</div>
+                  <div class="upload-camera">📷</div>
+                </div>
+                <div class="upload-text" data-i18n="uploadPalm">Choose</div>
+              </div>
+              <input
+                id="palmInput"
+                type="file"
+                accept="image/*"
+                hidden
+              />
+            </label>
+            <div class="preview-container" id="palmPreviewContainer">
+              <img id="palmPreview" alt="Palm preview" />
+            </div>
+            <p class="validation-message" id="palmError"></p>
+          </div>
+
+          <div class="card upload-card">
+            <h2 data-i18n="lipTitle">Lip Image</h2>
+            <p class="hint" data-i18n="lipHint">
+              Upload a clear photo of your lips (JPG or PNG, max 5MB).
+            </p>
+            <label class="upload-box" for="lipInput">
+              <div class="upload-placeholder">
+                <div class="upload-visual" aria-hidden="true">
+                  <div class="upload-icon">👄</div>
+                  <div class="upload-camera">📷</div>
+                </div>
+                <div class="upload-text" data-i18n="uploadLip">Choose</div>
+              </div>
+              <input
+                id="lipInput"
+                type="file"
+                accept="image/*"
+                hidden
+              />
+            </label>
+            <div class="preview-container" id="lipPreviewContainer">
+              <img id="lipPreview" alt="Lip preview" />
+            </div>
+            <p class="validation-message" id="lipError"></p>
+          </div>
+        </section>
+
+        <section class="card action-card">
+          <button
+            id="analyzeBtn"
+            class="btn btn-primary btn-large"
+            type="button"
+            disabled
+          >
+            <span id="analyzeBtnText" data-i18n="analyzeButton">
+              Analyze Anemia Risk
+            </span>
+            <span id="analyzeSpinner" class="spinner" aria-hidden="true"></span>
+          </button>
+          <p class="overall-error" id="overallError"></p>
+        </section>
+
+        <section
+          class="card result-card"
+          id="resultCard"
+          aria-live="polite"
+        >
+          <div class="result-header">
+            <h2 data-i18n="resultTitle">Screening Result</h2>
+            <span
+              id="riskBadge"
+              class="risk-badge risk-badge-neutral"
+            >
+              <span id="riskLevelLabel">—</span>
+            </span>
+          </div>
+          <div class="result-body">
+            <p>
+              <span class="label" data-i18n="probabilityLabel">
+                Estimated Probability:
+              </span>
+              <span id="probabilityValue">—</span>
+            </p>
+            <p>
+              <span class="label" data-i18n="descriptionLabel">
+                Summary:
+              </span>
+              <span id="descriptionValue">—</span>
+            </p>
+            <div class="recommendations">
+              <p class="label" data-i18n="recommendationsLabel">
+                Recommendations:
+              </p>
+              <ul id="recommendationsList"></ul>
+            </div>
+            <p class="disclaimer" data-i18n="disclaimer">
+              This is a screening tool only and does not replace professional
+              medical diagnosis. Always consult a qualified healthcare provider
+              for medical advice.
+            </p>
+          </div>
+          <div class="result-actions">
+            <button
+              id="downloadReportBtn"
+              class="btn btn-secondary"
+              type="button"
+            >
+              <span data-i18n="downloadReport">Download Text Report</span>
+            </button>
+          </div>
+        </section>
+
+        <section class="card history-card">
+          <div class="history-header">
+            <h2 data-i18n="historyTitle">Recent Screenings</h2>
+            <p class="hint" data-i18n="historyHint">
+              Only stored on this device (last 5 results).
+            </p>
+          </div>
+          <ul id="historyList" class="history-list"></ul>
+        </section>
+      </main>
+
+      <footer class="app-footer">
+        <p>
+          <span data-i18n="footerNote">
+            This system uses a placeholder AI model for demonstration. Actual
+            clinical use requires validated medical models and approval.
+          </span>
+        </p>
+      </footer>
+    </div>
+
+    <script src="script.js"></script>
+  </body>
+</html>
+
