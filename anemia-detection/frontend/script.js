@@ -1,37 +1,23 @@
 (() => {
-  const API_URL = "http://localhost:8000/predict";
-
   let palmFile = null;
-  let palmFingerprint = null;
-  let lipFile = null;
-  let lipFingerprint = null;
   let currentLanguage = "en";
   let lastResult = null;
+  const API_URL = "http://localhost:8000/predict";
 
   const i18n = {
     en: {
       title: "Non-Invasive AI-Based Anemia Risk Detection System",
       subtitle:
-        "Upload palm and lip images to receive a non-invasive anemia risk screening.",
+        "Upload a palm image to receive a non-invasive anemia risk screening.",
       voiceGuidance: "Voice Guidance",
       instructionsTitle: "How to Capture Images",
-      instruction1: "Ensure good natural lighting and avoid strong shadows.",
-      instruction2:
-        "For palm image, open your hand fully and keep it close to the camera.",
-      instruction3:
-        "For lip image, keep your lips gently closed and look straight at the camera.",
-      instruction4:
-        "Avoid filters or beauty modes and keep the camera steady.",
       instLight: "Bright light",
       instPalm: "Palm open",
-      instLips: "Lips clear",
+      instFocus: "Clear photo",
       instNoFilter: "No filters",
       palmTitle: "Palm Image",
       palmHint: "Upload a clear photo of your palm (JPG or PNG, max 5MB).",
       uploadPalm: "Choose ✋",
-      lipTitle: "Lip Image",
-      lipHint: "Upload a clear photo of your lips (JPG or PNG, max 5MB).",
-      uploadLip: "Choose 👄",
       analyzeButton: "Analyze Anemia Risk",
       resultTitle: "Screening Result",
       probabilityLabel: "Estimated Probability:",
@@ -43,32 +29,21 @@
       historyTitle: "Recent Screenings",
       historyHint: "Only stored on this device (last 5 results).",
       footerNote:
-        "This system uses a placeholder AI model for demonstration. Actual clinical use requires validated medical models and approval.",
+        "This tool provides a screening estimate. For medical advice, consult a healthcare professional.",
     },
     hi: {
       title: "गैर-आक्रामक एआई आधारित एनीमिया जोखिम जाँच प्रणाली",
       subtitle:
-        "एनीमिया जोखिम की गैर-आक्रामक स्क्रीनिंग के लिए अपनी हथेली और होंठों की तस्वीर अपलोड करें।",
+        "एनीमिया जोखिम की गैर-आक्रामक स्क्रीनिंग के लिए अपनी हथेली की तस्वीर अपलोड करें।",
       voiceGuidance: "वॉइस मार्गदर्शन",
       instructionsTitle: "चित्र कैसे लें",
-      instruction1:
-        "अच्छी प्राकृतिक रोशनी रखें और गहरी छाया से बचें।",
-      instruction2:
-        "हथेली की तस्वीर के लिए अपना हाथ पूरा खोलें और कैमरे के पास रखें।",
-      instruction3:
-        "होंठों की तस्वीर के लिए होंठ सामान्य रूप से बंद रखें और सीधे कैमरे की ओर देखें।",
-      instruction4:
-        "फिल्टर या ब्यूटी मोड का उपयोग न करें और कैमरा स्थिर रखें।",
       instLight: "अच्छी रोशनी",
       instPalm: "हथेली खुली",
-      instLips: "होंठ साफ",
+      instFocus: "साफ फोटो",
       instNoFilter: "फिल्टर नहीं",
       palmTitle: "हथेली की तस्वीर",
       palmHint: "अपनी हथेली की साफ तस्वीर अपलोड करें (JPG या PNG, अधिकतम 5MB)।",
       uploadPalm: "चुनें ✋",
-      lipTitle: "होंठों की तस्वीर",
-      lipHint: "अपने होंठों की साफ तस्वीर अपलोड करें (JPG या PNG, अधिकतम 5MB)।",
-      uploadLip: "चुनें 👄",
       analyzeButton: "एनीमिया जोखिम विश्लेषण करें",
       resultTitle: "स्क्रीनिंग परिणाम",
       probabilityLabel: "अनुमानित संभावना:",
@@ -80,7 +55,7 @@
       historyTitle: "हाल की स्क्रीनिंग",
       historyHint: "केवल इस डिवाइस पर संग्रहीत (अधिकतम 5 परिणाम)।",
       footerNote:
-        "यह प्रणाली प्रदर्शन के लिए प्लेसहोल्डर एआई मॉडल का उपयोग करती है। वास्तविक चिकित्सीय उपयोग के लिए सत्यापित मॉडल और स्वीकृति आवश्यक है।",
+        "यह उपकरण केवल स्क्रीनिंग अनुमान देता है। चिकित्सीय सलाह के लिए स्वास्थ्यकर्मी/डॉक्टर से संपर्क करें।",
     },
   };
 
@@ -120,38 +95,8 @@
     }
   }
 
-  async function computeFileFingerprint(file) {
-    const fallback = `sig:${file.name}|${file.size}|${file.lastModified}|${file.type}`;
-    try {
-      if (
-        window.crypto &&
-        window.crypto.subtle &&
-        typeof file.arrayBuffer === "function"
-      ) {
-        const buffer = await file.arrayBuffer();
-        const digest = await window.crypto.subtle.digest("SHA-256", buffer);
-        const bytes = new Uint8Array(digest);
-        let hex = "";
-        for (let i = 0; i < bytes.length; i++) {
-          hex += bytes[i].toString(16).padStart(2, "0");
-        }
-        return `sha256:${hex}`;
-      }
-    } catch {
-      // Fall back to signature (works even on insecure contexts like file://).
-    }
-    return fallback;
-  }
-
-  function sameImageMessage() {
-    return currentLanguage === "hi"
-      ? "हथेली और होंठों के लिए अलग-अलग तस्वीरें चुनें (एक ही फोटो नहीं)।"
-      : "Please choose different photos for palm and lips (not the same image).";
-  }
-
   function clearErrors() {
     document.getElementById("palmError").textContent = "";
-    document.getElementById("lipError").textContent = "";
     document.getElementById("overallError").textContent = "";
   }
 
@@ -176,44 +121,6 @@
         currentLanguage === "hi"
           ? "फ़ाइल आकार 5MB से कम होना चाहिए।"
           : "File size must be less than 5MB.";
-      isValid = false;
-    } else if (!palmFingerprint) {
-      isValid = false;
-    }
-
-    if (!lipFile) {
-      document.getElementById("lipError").textContent =
-        currentLanguage === "hi"
-          ? "कृपया होंठों की तस्वीर चुनें।"
-          : "Please select a lip image.";
-      isValid = false;
-    } else if (!lipFile.type.startsWith("image/")) {
-      document.getElementById("lipError").textContent =
-        currentLanguage === "hi"
-          ? "फ़ाइल एक मान्य छवि होनी चाहिए।"
-          : "File must be a valid image.";
-      isValid = false;
-    } else if (lipFile.size > 5 * 1024 * 1024) {
-      document.getElementById("lipError").textContent =
-        currentLanguage === "hi"
-          ? "फ़ाइल आकार 5MB से कम होना चाहिए।"
-          : "File size must be less than 5MB.";
-      isValid = false;
-    } else if (!lipFingerprint) {
-      isValid = false;
-    }
-
-    if (
-      palmFile &&
-      lipFile &&
-      palmFingerprint &&
-      lipFingerprint &&
-      palmFingerprint === lipFingerprint
-    ) {
-      const msg = sameImageMessage();
-      document.getElementById("palmError").textContent = msg;
-      document.getElementById("lipError").textContent = msg;
-      document.getElementById("overallError").textContent = msg;
       isValid = false;
     }
 
@@ -277,6 +184,65 @@
     }
   }
 
+  function getLocalSuggestionPack(risk) {
+    const packs = {
+      "Low Risk": {
+        en: {
+          description: "Low risk. Keep healthy diet and habits.",
+          recommendations: [
+            "Eat iron-rich foods (spinach, lentils, jaggery, dates).",
+            "Include vitamin C foods (lemon, amla) with meals.",
+          ],
+        },
+        hi: {
+          description: "कम जोखिम। स्वस्थ आहार और आदतें बनाए रखें।",
+          recommendations: [
+            "आयरन वाला भोजन लें (पालक, दाल, गुड़, खजूर)।",
+            "भोजन के साथ विटामिन C (नींबू, आंवला) लें।",
+          ],
+        },
+      },
+      "Moderate Risk": {
+        en: {
+          description: "Moderate risk. Improve diet and consider a Hb test.",
+          recommendations: [
+            "Increase iron + protein foods (eggs, legumes, leafy greens).",
+            "If tiredness/dizziness exists, request a hemoglobin test.",
+          ],
+        },
+        hi: {
+          description: "मध्यम जोखिम। आहार सुधारें और Hb जाँच पर विचार करें।",
+          recommendations: [
+            "आयरन + प्रोटीन बढ़ाएँ (अंडा, दालें, हरी सब्जियाँ)।",
+            "अगर थकान/चक्कर हों तो हीमोग्लोबिन जाँच कराएँ।",
+          ],
+        },
+      },
+      "High Risk": {
+        en: {
+          description: "High risk. Please consult a healthcare worker soon.",
+          recommendations: [
+            "Consult doctor/ASHA/ANM and get Hb/CBC test.",
+            "Do not self-medicate; follow medical advice for supplements.",
+          ],
+        },
+        hi: {
+          description: "उच्च जोखिम। कृपया जल्द स्वास्थ्यकर्मी/डॉक्टर से संपर्क करें।",
+          recommendations: [
+            "डॉक्टर/आशा/एएनएम से मिलें और Hb/CBC जाँच कराएँ।",
+            "खुद से दवा न लें; सप्लीमेंट केवल सलाह से लें।",
+          ],
+        },
+      },
+    };
+    const safeRisk =
+      risk === "Low Risk" || risk === "Moderate Risk" || risk === "High Risk"
+        ? risk
+        : "Moderate Risk";
+    const pack = packs[safeRisk];
+    return pack[currentLanguage] || pack.en;
+  }
+
   function renderHistory(history) {
     const list = document.getElementById("historyList");
     list.innerHTML = "";
@@ -305,14 +271,14 @@
 
       const summaryEl = document.createElement("span");
       summaryEl.className = "history-summary";
-      summaryEl.textContent = `${item.probability} • ${item.description}`;
+      summaryEl.textContent = `${item.probability} • ${item.risk}`;
 
       left.appendChild(dateEl);
       left.appendChild(summaryEl);
 
       const right = document.createElement("span");
       right.className = "history-risk";
-      const riskLower = (item.risk_level || "").toLowerCase();
+      const riskLower = (item.risk || "").toLowerCase();
       if (riskLower.includes("low")) {
         right.classList.add("low");
       } else if (riskLower.includes("moderate")) {
@@ -320,7 +286,7 @@
       } else if (riskLower.includes("high")) {
         right.classList.add("high");
       }
-      right.textContent = item.risk_level;
+      right.textContent = item.risk;
 
       li.appendChild(left);
       li.appendChild(right);
@@ -329,25 +295,31 @@
   }
 
   function updateResultCard(data) {
-    lastResult = data;
     const prob = typeof data.probability === "number" ? data.probability : 0;
+    const risk = typeof data.risk === "string" ? data.risk : "Moderate Risk";
+    const pack = getLocalSuggestionPack(risk);
+
+    lastResult = {
+      probability: prob,
+      risk,
+      description: pack.description,
+      recommendations: pack.recommendations,
+    };
     const probabilityText = formatPercentage(prob);
 
     document.getElementById("probabilityValue").textContent = probabilityText;
-    document.getElementById("riskLevelLabel").textContent = data.risk_level;
-    document.getElementById("descriptionValue").textContent = data.description;
+    document.getElementById("riskLevelLabel").textContent = risk;
+    document.getElementById("descriptionValue").textContent = pack.description;
 
     const list = document.getElementById("recommendationsList");
     list.innerHTML = "";
-    if (Array.isArray(data.recommendations)) {
-      data.recommendations.forEach((rec) => {
-        const li = document.createElement("li");
-        li.textContent = rec;
-        list.appendChild(li);
-      });
-    }
+    pack.recommendations.forEach((rec) => {
+      const li = document.createElement("li");
+      li.textContent = rec;
+      list.appendChild(li);
+    });
 
-    updateRiskBadge(data.risk_level);
+    updateRiskBadge(risk);
 
     const card = document.getElementById("resultCard");
     card.classList.add("visible");
@@ -355,8 +327,7 @@
     const entry = {
       date: new Date().toLocaleString(),
       probability: probabilityText,
-      risk_level: data.risk_level,
-      description: data.description,
+      risk,
     };
     saveToHistory(entry);
   }
@@ -371,7 +342,7 @@
     lines.push(`Date: ${new Date().toLocaleString()}`);
     lines.push("");
     lines.push(`Estimated Probability: ${formatPercentage(lastResult.probability)}`);
-    lines.push(`Risk Level: ${lastResult.risk_level}`);
+    lines.push(`Risk Level: ${lastResult.risk}`);
     lines.push("");
     lines.push("Summary:");
     lines.push(lastResult.description);
@@ -416,11 +387,10 @@
       return;
     }
 
-    const dict = i18n[currentLanguage];
     const text =
       currentLanguage === "hi"
-        ? "कृपया अच्छी रोशनी में अपनी हथेली और होंठों की साफ तस्वीर लें, दोनों छवियाँ चुनें और फिर एनीमिया जोखिम विश्लेषण बटन दबाएँ।"
-        : "Please capture clear photos of your palm and lips in good lighting, select both images, and then press the Analyze Anemia Risk button.";
+        ? "कृपया अच्छी रोशनी में अपनी हथेली की साफ तस्वीर लें, तस्वीर चुनें और फिर एनीमिया जोखिम विश्लेषण बटन दबाएँ।"
+        : "Please capture a clear palm photo in good lighting, select the image, and then press the Analyze Anemia Risk button.";
 
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = currentLanguage === "hi" ? "hi-IN" : "en-US";
@@ -429,18 +399,17 @@
     window.speechSynthesis.speak(utterance);
   }
 
-  async function sendPredictionRequest() {
+  async function runBackendInference() {
     if (!validateFiles()) {
       return;
     }
     clearErrors();
     setLoading(true);
 
-    const formData = new FormData();
-    formData.append("palm_image", palmFile);
-    formData.append("lip_image", lipFile);
-
     try {
+      const formData = new FormData();
+      formData.append("palm_image", palmFile);
+
       const response = await fetch(API_URL, {
         method: "POST",
         body: formData,
@@ -465,7 +434,7 @@
             }
           }
         } catch {
-          // Ignore JSON parse errors and use generic message.
+          // Ignore JSON parse errors.
         }
 
         document.getElementById("overallError").textContent = detailMessage;
@@ -475,7 +444,7 @@
       const data = await response.json();
       if (
         typeof data.probability !== "number" ||
-        typeof data.risk_level !== "string"
+        typeof data.risk !== "string"
       ) {
         document.getElementById("overallError").textContent =
           currentLanguage === "hi"
@@ -488,8 +457,8 @@
     } catch (error) {
       document.getElementById("overallError").textContent =
         currentLanguage === "hi"
-          ? "नेटवर्क त्रुटि। कृपया सुनिश्चित करें कि सर्वर चल रहा है।"
-          : "Network error. Please ensure the backend server is running.";
+          ? "नेटवर्क/सर्वर त्रुटि। कृपया बैकएंड चालू करें और फिर प्रयास करें।"
+          : "Network/server error. Please start the backend and try again.";
     } finally {
       setLoading(false);
     }
@@ -497,7 +466,6 @@
 
   function init() {
     const palmInput = document.getElementById("palmInput");
-    const lipInput = document.getElementById("lipInput");
     const analyzeBtn = document.getElementById("analyzeBtn");
     const languageToggle = document.getElementById("languageToggle");
     const voiceGuidanceBtn = document.getElementById("voiceGuidanceBtn");
@@ -506,20 +474,19 @@
     applyLanguage(currentLanguage);
     loadHistory();
 
-    async function handleSelection(kind, file, inputEl) {
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./service-worker.js").catch(() => {
+        // If registration fails, app still works online.
+      });
+    }
+
+    async function handleSelection(file, inputEl) {
       clearErrors();
       analyzeBtn.disabled = true;
 
       if (!file) {
-        if (kind === "palm") {
-          palmFile = null;
-          palmFingerprint = null;
-          showPreview(null, "palmPreview", "palmPreviewContainer");
-        } else {
-          lipFile = null;
-          lipFingerprint = null;
-          showPreview(null, "lipPreview", "lipPreviewContainer");
-        }
+        palmFile = null;
+        showPreview(null, "palmPreview", "palmPreviewContainer");
         validateFiles();
         return;
       }
@@ -529,18 +496,10 @@
           currentLanguage === "hi"
             ? "फ़ाइल एक मान्य छवि होनी चाहिए।"
             : "File must be a valid image.";
-        document.getElementById(kind === "palm" ? "palmError" : "lipError").textContent =
-          msg;
+        document.getElementById("palmError").textContent = msg;
         inputEl.value = "";
-        if (kind === "palm") {
-          palmFile = null;
-          palmFingerprint = null;
-          showPreview(null, "palmPreview", "palmPreviewContainer");
-        } else {
-          lipFile = null;
-          lipFingerprint = null;
-          showPreview(null, "lipPreview", "lipPreviewContainer");
-        }
+        palmFile = null;
+        showPreview(null, "palmPreview", "palmPreviewContainer");
         validateFiles();
         return;
       }
@@ -550,70 +509,28 @@
           currentLanguage === "hi"
             ? "फ़ाइल आकार 5MB से कम होना चाहिए।"
             : "File size must be less than 5MB.";
-        document.getElementById(kind === "palm" ? "palmError" : "lipError").textContent =
-          msg;
+        document.getElementById("palmError").textContent = msg;
         inputEl.value = "";
-        if (kind === "palm") {
-          palmFile = null;
-          palmFingerprint = null;
-          showPreview(null, "palmPreview", "palmPreviewContainer");
-        } else {
-          lipFile = null;
-          lipFingerprint = null;
-          showPreview(null, "lipPreview", "lipPreviewContainer");
-        }
+        palmFile = null;
+        showPreview(null, "palmPreview", "palmPreviewContainer");
         validateFiles();
         return;
       }
 
-      const fingerprint = await computeFileFingerprint(file);
-      const otherFingerprint = kind === "palm" ? lipFingerprint : palmFingerprint;
-
-      if (otherFingerprint && fingerprint === otherFingerprint) {
-        const msg = sameImageMessage();
-        document.getElementById(kind === "palm" ? "palmError" : "lipError").textContent =
-          msg;
-        document.getElementById("overallError").textContent = msg;
-        inputEl.value = "";
-        if (kind === "palm") {
-          palmFile = null;
-          palmFingerprint = null;
-          showPreview(null, "palmPreview", "palmPreviewContainer");
-        } else {
-          lipFile = null;
-          lipFingerprint = null;
-          showPreview(null, "lipPreview", "lipPreviewContainer");
-        }
-        validateFiles();
-        return;
-      }
-
-      if (kind === "palm") {
-        palmFile = file;
-        palmFingerprint = fingerprint;
-        showPreview(palmFile, "palmPreview", "palmPreviewContainer");
-      } else {
-        lipFile = file;
-        lipFingerprint = fingerprint;
-        showPreview(lipFile, "lipPreview", "lipPreviewContainer");
-      }
+      palmFile = file;
+      showPreview(palmFile, "palmPreview", "palmPreviewContainer");
 
       validateFiles();
     }
 
     palmInput.addEventListener("change", async (event) => {
       const file = event.target.files && event.target.files[0];
-      await handleSelection("palm", file || null, palmInput);
-    });
-
-    lipInput.addEventListener("change", async (event) => {
-      const file = event.target.files && event.target.files[0];
-      await handleSelection("lip", file || null, lipInput);
+      await handleSelection(file || null, palmInput);
     });
 
     analyzeBtn.addEventListener("click", () => {
       if (!analyzeBtn.disabled) {
-        sendPredictionRequest();
+        runBackendInference();
       }
     });
 
